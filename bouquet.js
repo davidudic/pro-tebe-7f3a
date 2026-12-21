@@ -141,8 +141,8 @@ function run(){
   const g=patch(40,74,(u,v)=>{
    const s=2*u-1,a=(i+.64*s)*tau/9+.39*(1-v)
    const fold=.065*sin(5*PI*u+i)+.029*cos(12*PI*u)
-   const r=.26+1.85*v+fold*(.4+v)+.15*s*v
-   const h=v*(2.17-.16*Math.abs(s)+.056*sin(4*PI*u+i))
+   const r=.26+2.34*v+.20*sin(PI*v)+fold*(.4+.34*v)+.075*s*v
+   const h=v*(2.64-.095*Math.abs(s)+.048*sin(4*PI*u+i))
    const c=mix('#090710','#472134',.12+.36*v+fold*2)
    return [sin(a)*r,h,cos(a)*r,c.lerp(col('#ffcb84'),smooth((v-.98)*50))]
   },1.1,1.38)
@@ -243,7 +243,7 @@ function run(){
   const grow=smooth((t-.18)/2.38)
   bunch.position.y=-1.85*(1-grow)
   bunch.scale.setScalar(Math.max(.001,grow))
-  foliage.scale.setScalar(.78+.22*smooth((t-1.3)/1.35))
+  foliage.scale.setScalar(.78+.07*smooth((t-1.3)/1.35))
   for(const b of buds){
    const f=.72+.28*smooth((t-b.delay)/1.8)
    b.bloom.scale.setScalar(b.size*f)
