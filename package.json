@@ -1,0 +1,14 @@
+{
+  "name": "kytka",
+  "version": "1.0.0",
+  "scripts": {
+    "build": "esbuild bouquet.js --bundle --minify --outfile=docs/roses.js"
+  },
+  "type": "module",
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

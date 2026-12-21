@@ -17,7 +17,7 @@ small:before,small:after{content:'';width:30px;height:1px;background:linear-grad
 small:after{transform:rotate(180deg)}
 h1,h2{font:normal min(22vw,11vh,106px)/1.2 Vibes,cursive;margin:.19em 0 -.12em;text-shadow:0 0 32px #ff8cb055}
 section{position:relative;width:100%;display:grid;place-items:center;min-height:0}
-canvas{position:absolute;height:96%;width:auto;max-width:98%;object-fit:contain;touch-action:manipulation}
+canvas{position:absolute;height:100%;width:100%;touch-action:none;cursor:grab}
 button{color:#361023;background:linear-gradient(120deg,#ffe4df,#fbb4ca);border:1px solid #ffdee3;border-radius:40px;padding:0 29px;height:clamp(46px,6.6vh,57px);font:500 16px Georgia;display:flex;gap:12px;align-items:center;cursor:pointer;box-shadow:0 5px 35px #ff699e26;transition:transform .25s}
 button:hover{transform:translateY(-3px)}
 button:active{transform:scale(.96)}
@@ -44,5 +44,5 @@ b{font:34px Vibes;color:#ac345a}
 <p>Tyhle růže jsem pro Tebe napsal znak po znaku, aby Ti nikdy neuvadly.</p>
 <b>♡</b>
 </dialog>
-<script src="roses.js"></script>
+<script defer src="roses.js?v=3"></script>
 </html>
