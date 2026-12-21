@@ -243,7 +243,7 @@ function run(){
   const grow=smooth((t-.18)/2.38)
   bunch.position.y=-1.85*(1-grow)
   bunch.scale.setScalar(Math.max(.001,grow))
-  foliage.scale.setScalar(.78+.07*smooth((t-1.3)/1.35))
+  foliage.scale.setScalar(.67+.07*smooth((t-1.3)/1.35))
   for(const b of buds){
    const f=.72+.28*smooth((t-b.delay)/1.8)
    b.bloom.scale.setScalar(b.size*f)
