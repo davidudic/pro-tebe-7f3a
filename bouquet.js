@@ -81,7 +81,7 @@ function run(){
     const a=theta+s*spread+.58*(.52-y)
     const cup=smooth((y+.53)/(.87-.46*rank))
     const fold=smooth((y-.37+.53*rank)/.21)
-    const radius=(.014+.78*rank)*(.19+.76*cup)+(.025+.14*rank)*fold
+    const radius=(.014+.91*rank)*(.19+.76*cup)+(.025+.14*rank)*fold
     const c=mix('#19000b',pale?'#dd0b3f':'#b20022',v**3*(.55+.35*t)*(1-.66*edge))
     c.lerp(col(pale?'#ff6484':'#ff2745'),v**16*(.21+.32*t)*(1-.58*edge))
     return [radius*sin(a),y,radius*cos(a),c]
@@ -90,25 +90,25 @@ function run(){
   return mergeGeometries(parts)
  }
  const models=[flower(false),flower(true)],buds=[],stems=[],greens=[]
- for(const [count,radius,height,tilt,size] of [[1,0,2.39,.12,.88],[6,1.06,2,.74,.85],[10,1.87,1.2,1.10,.84]]){
+ for(const [count,radius,height,tilt,size] of [[1,0,2.39,.12,.88],[6,1.06,2,.74,.85],[10,1.87,1.2,1.10,.84],[10,2.01,.845,1.42,.51]]){
   for(let j=0;j<count;j++){
-   const a=tau*j/count+.27*radius,x=radius*sin(a),z=radius*cos(a),y=height+.075*cos(7*a)
+   const a=tau*j/count+(size<.6?.27*1.87+PI/10:.27*radius),x=radius*sin(a),z=radius*cos(a),y=height+(size<.6 ? .02 : .075)*cos(7*a)
    const pivot=group(bunch);pivot.position.set(x,y,z);pivot.rotation.y=a
    const head=group(pivot);head.rotation.x=tilt
    const base=mesh(head,new T.SphereGeometry(.15,12,8),new T.MeshStandardMaterial({color:0x381122}))
    base.position.y=-.48; base.scale.y=.8
    const bloom=mesh(head,models[(j+count)%3===1?1:0],velvet);bloom.rotation.y=a*3
-   buds.push({pivot,head,base,bloom,x,y,z,size,tilt,delay:.65+radius*.59+j*.076})
+   buds.push({pivot,head,base,bloom,x,y,z,size,tilt,delay:.14+radius*.24+.09*cos(a*2)+(size<.6?.12:0)})
    stems.push(patch(8,10,(u,v)=>{
     const r=(v-.22)/.78
     const neck=.52*smooth((v-.68)/.32)
     return [x*r-neck*sin(a)*sin(tilt)+.03*sin(tau*u),-2.69+(y+2.69)*v-neck*cos(tilt),z*r-neck*cos(a)*sin(tilt)+.03*cos(tau*u),col('#264332')]
    }))
-   if(count===10)for(let k=0;k<2;k++){
-    const angle=a+PI/10+(k-.5)*.045
+   if(count===10&&size>.6)for(let k=0;k<2;k++){
+    const angle=a+(k-.5)*.23
     greens.push(patch(10,16,(u,v)=>{
      const w=(2*u-1)*.107*sin(PI*v),r=1.48+v*(1.09-k*.054)
-     return [r*sin(angle)+w*cos(angle),.21+v*(.41+.19*k)+.08*sin(v*PI)-Math.abs(w)*.55,r*cos(angle)-w*sin(angle),mix('#083526','#48805e',v*.68+(u===.5?.38:0))]
+     return [r*sin(angle)+w*cos(angle),.21+v*(.16+.08*k)+.08*sin(v*PI)-Math.abs(w)*.55,r*cos(angle)-w*sin(angle),mix('#083526','#48805e',v*.68+(u===.5?.38:0))]
     },.45,.9))
    }
   }
@@ -119,8 +119,8 @@ function run(){
   const inv=b.pivot.quaternion.clone().multiply(b.head.quaternion).multiply(b.bloom.quaternion).invert()
   const planes=buds.filter(n=>n!==b).map(n=>{
    const offset=n.pivot.position.clone().sub(b.pivot.position)
-   return offset.applyQuaternion(inv).multiplyScalar(2*b.size/offset.lengthSq())
-  }).filter(n=>n.length()>.88)
+   return offset.applyQuaternion(inv).multiplyScalar((b.size+n.size)/offset.lengthSq())
+  }).filter(n=>n.length()>.78)
   const g=b.bloom.geometry=b.bloom.geometry.clone(),pos=g.attributes.position
   const point=new T.Vector3()
   for(let i=0;i<pos.count;i++){
@@ -142,7 +142,7 @@ function run(){
    const s=2*u-1,a=(i+.64*s)*tau/9+.39*(1-v)
    const fold=.065*sin(5*PI*u+i)+.029*cos(12*PI*u)
    const r=.26+1.85*v+fold*(.4+v)+.15*s*v
-   const h=v*(2.32-.24*Math.abs(s)+.095*sin(4*PI*u+i))
+   const h=v*(2.17-.16*Math.abs(s)+.056*sin(4*PI*u+i))
    const c=mix('#090710','#472134',.12+.36*v+fold*2)
    return [sin(a)*r,h,cos(a)*r,c.lerp(col('#ffcb84'),smooth((v-.98)*50))]
   },1.1,1.38)
@@ -167,7 +167,7 @@ function run(){
  for(let j=0;j<10;j++){
   const a=tau*(j+.5)/10+.27*1.87
   for(let i=0;i<7;i++){
-   const r=2.42+.04*sin(i*8+j),b=a+.016*cos(i*7+j),y=.98+.12*sin(i*3+j)
+   const r=2.44+.04*sin(i*8+j),b=a+.196+.022*cos(i*7+j),y=.50+.062*sin(i*3+j)
    spray.push(patch(7,5,(u,v)=>{
     const d=.044*sin(v*PI)
     return [r*sin(b)+d*sin(u*tau),y+.043*cos(v*PI),r*cos(b)+d*cos(u*tau),col('#ffd48a')]
@@ -233,34 +233,51 @@ function run(){
  function animate(now){
   const t=time=quiet?8:(now-start)/1000
   turntable.quaternion.slerp(target,drag ? .58 : .22)
-  const p=smooth(t/1.7)
+  const rise=smooth(t/2.5)
   sway+=((manual ? .14 : 1)-sway)*.045
-  root.rotation.y=.34*sway*sin(t*.58)-1.9*(1-smooth(t/5))
-  root.rotation.z=.048*sin(.83*t)
-  root.position.y=-.85*(1-p)+.058*sin(t*1.42)
-  stalk.scale.setScalar(Math.max(.001,p))
-  foliage.scale.setScalar(Math.max(.001,smooth((t-1.1)/1.8)))
+  root.rotation.y=.34*sway*sin(t*.58)-.68*(1-smooth(t/4.5))
+  root.rotation.z=.034*sin(.83*t)
+  root.position.y=-.32*(1-rise)+.05*sin(t*1.42)
+  root.scale.setScalar(.8+.2*rise)
+  // Grow as a single arrangement from the tie. Each bloom opens on its stem.
+  const grow=smooth((t-.18)/2.38)
+  bunch.position.y=-1.85*(1-grow)
+  bunch.scale.setScalar(Math.max(.001,grow))
+  foliage.scale.setScalar(.78+.22*smooth((t-1.3)/1.35))
   for(const b of buds){
-   const f=smooth((t-b.delay)/1.75)
-   b.pivot.position.set(b.x*p,b.y*p,b.z*p)
-   b.base.scale.set(p,.8*p,p); b.base.position.y=-.48*p
-   b.bloom.scale.setScalar(Math.max(.001,b.size*f*p))
+   const f=.72+.28*smooth((t-b.delay)/1.8)
+   b.bloom.scale.setScalar(b.size*f)
+   b.bloom.position.y=-.52*b.size*(1-f)
   }
   sheets.forEach((s,i)=>{
-   const k=smooth((t-2.6-i*.22)/2.4)
-   s.visible=k>0;s.scale.set(.16+.84*k,Math.max(k,.001),.16+.84*k);s.rotation.y=(1-k)*1.48
+   const k=smooth((t-.12*(1+cos(tau*i/9)))/2.18)
+   s.visible=k>0
+   s.scale.set(k,k,k)
+   s.rotation.y=(1-k)*.41
   })
-  tail.scale.setScalar(Math.max(.001,smooth((t-2.5)/1.7)))
-  ribbon.scale.setScalar(Math.max(.001,smooth((t-5.3)/1.28)))
-  const fly=smooth((t-4)/3.2)-1+smooth((t-flight)/3.6)
-  butterfly.position.set(-1.3+.11*sin(t*1.2)+2.7*sin(PI*fly)**2,2.57+.12*sin(2*t)+.43*sin(fly*PI)**2,1.4+1.2*sin(fly*tau))
-  butterfly.scale.setScalar(Math.max(.001,smooth((t-4)/1.5)))
-  butterfly.rotation.set(-.45+.12*cos(t),.27,-.55+.24*cos(1.7*t))
-  wings.forEach(({wing,sign})=>wing.rotation.y=sign*(.56+.59*sin(10*t)))
+  tail.scale.setScalar(Math.max(.001,smooth(t/1.88)))
+  ribbon.scale.setScalar(Math.max(.001,smooth((t-1.85)/1.35)))
   stars.rotation.y=t*.045
-  const angle=.36+.126*sway*sin(.58*t)+.23*(1-smooth(t/6))
-  const d=distance*(.89+.11*smooth(t/6)+.14*(1-sway))
+  const angle=.42+.10*sway*sin(.58*t)+.26*(1-smooth(t/4))
+  const d=distance*(1.05-.05*smooth(t/4)+.14*(1-sway))
   camera.position.set(0,d*sin(angle),d*cos(angle));camera.lookAt(0,.15,0)
+  // Fly in front of the bouquet, alternating between long arcs and short hovers.
+  const age=t-2.55,phase=age*.74-.36
+  const side=-cos(phase+.19*sin(phase*2))
+  const flutter=sin(age*14+.72*sin(3*age))
+  const lift=sin(phase)**2
+  const hop=sin(PI*clamp((t-flight)/1.45))
+  const z=3.45+.23*sin(phase*2)
+  const scale=(d-z)/d
+  const x=1.98*side+.12*sin(2.6*age)
+  const y=1.57+1.04*lift+.23*sin(2.9*age)+.17*sin(phase*3)+.33*hop
+  butterfly.position.set(x*scale,y*scale,z-d).applyQuaternion(camera.quaternion).add(camera.position)
+  butterfly.scale.setScalar(Math.max(.001,scale*.91*smooth(age/.92)))
+  butterfly.quaternion.copy(camera.quaternion)
+  butterfly.rotateZ(-.91*sin(phase)+.17*sin(3*age))
+  butterfly.rotateX(-.39+.22*sin(age*2.7))
+  butterfly.rotateY(.32*cos(phase))
+  wings.forEach(({wing,sign})=>wing.rotation.y=sign*(.57+.59*flutter))
   renderer.render(scene,camera)
   requestAnimationFrame(animate)
  }
