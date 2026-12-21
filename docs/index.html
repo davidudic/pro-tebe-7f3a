@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="cs">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#09070e">
+<meta name="robots" content="noindex,nofollow">
+<title>Pro Natálku ♡</title>
+<link rel="preload" href="script.ttf" as="font" type="font/ttf" crossorigin>
+<style>
+@font-face{font-family:Vibes;src:url(script.ttf)}
+*{box-sizing:border-box}
+body{margin:0;color:#fff4ef;background:radial-gradient(ellipse at 50% 46%,#270e20,transparent 58%),#09070e;text-align:center}
+main{height:100vh;height:100dvh;min-height:440px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;justify-items:center;padding:max(5.5vh,env(safe-area-inset-top)) 0 max(6vh,env(safe-area-inset-bottom));overflow:hidden}
+header,footer{z-index:1}
+small{font:500 clamp(9px,1.3vh,12px) Arial,sans-serif;letter-spacing:.3em;text-transform:uppercase;color:#f5bfcb;display:flex;align-items:center;gap:14px}
+small:before,small:after{content:'';width:30px;height:1px;background:linear-gradient(90deg,transparent,#ca869b)}
+small:after{transform:rotate(180deg)}
+h1,h2{font:normal min(22vw,11vh,106px)/1.2 Vibes,cursive;margin:.19em 0 -.12em;text-shadow:0 0 32px #ff8cb055}
+section{position:relative;width:100%;display:grid;place-items:center;min-height:0}
+canvas{position:absolute;height:99%;width:auto;max-width:98%;object-fit:contain;touch-action:manipulation}
+button{color:#361023;background:linear-gradient(120deg,#ffe4df,#fbb4ca);border:1px solid #ffdee3;border-radius:40px;padding:0 29px;height:clamp(46px,6.6vh,57px);font:500 16px Georgia;display:flex;gap:12px;align-items:center;cursor:pointer;box-shadow:0 5px 35px #ff699e26;transition:transform .25s}
+button:hover{transform:translateY(-3px)}
+button:active{transform:scale(.96)}
+svg{width:21px;fill:none;stroke:currentColor;stroke-width:1.45;stroke-linejoin:round}
+dialog{background:linear-gradient(135deg,#fff9f0,#ffe9e8);color:#4d2332;width:min(88vw,394px);border:0;border-radius:14px;padding:48px 27px 32px;outline:1px solid #bb798466;outline-offset:-10px}
+dialog[open]{animation:open .6s both}
+dialog::backdrop{background:#07030aaa;backdrop-filter:blur(8px)}
+@keyframes open{from{opacity:0;transform:translateY(50px) rotate(-5deg)}}
+h2{font-size:clamp(41px,12vw,55px);margin:0}
+p{font:19px/1.6 Georgia;margin:18px auto;max-width:294px}
+dialog button{position:absolute;top:13px;right:13px;padding:10px;height:auto;background:none;border:0;box-shadow:none}
+b{font:34px Vibes;color:#ac345a}
+@media(prefers-reduced-motion:reduce){dialog[open]{animation:none}}
+</style>
+<main>
+<header><small>Všechno nejlepší k svátku</small><h1>Natálko</h1></header>
+<section><canvas width="1200" height="1500" role="img" aria-label="Kytice růžových růží ze znaků s modrým motýlem"></canvas></section>
+<footer><button id="read"><svg viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="3"/><path d="m2 6 10 8 10-8"/></svg>Otevřít dopis</button></footer>
+</main>
+<dialog aria-labelledby="salutation">
+<button aria-label="Zavřít dopis"><svg viewBox="0 0 24 24"><path d="M5 5L19 19M5 19L19 5"/></svg></button>
+<h2 id="salutation">Milá Natálko,</h2>
+<p>k svátku Ti přeju spoustu radosti, štěstí a co nejvíc důvodů se smát.</p>
+<p>Tyhle růže jsem pro Tebe napsal znak po znaku, aby Ti nikdy neuvadly.</p>
+<b>♡</b>
+</dialog>
+<script src="roses.js"></script>
+</html>
