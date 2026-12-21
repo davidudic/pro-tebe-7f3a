@@ -1,5 +1,20 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
+// Keep the surprise out of static link previews.
+document.body.insertAdjacentHTML('afterbegin', `<main>
+<header><small>Všechno nejlepší k svátku</small><h1>Natálko</h1></header>
+<section><canvas width="1200" height="1500" role="img" aria-label="Kytice rudých růží s motýlem, tažením ji můžeš otáčet všemi směry"></canvas></section>
+<footer><button id="read"><svg viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="3"/><path d="m2 6 10 8 10-8"/></svg>Otevřít dopis</button></footer>
+</main>
+<dialog aria-labelledby="salutation">
+<button aria-label="Zavřít dopis"><svg viewBox="0 0 24 24"><path d="M5 5L19 19M5 19L19 5"/></svg></button>
+<h2 id="salutation">Milá Natálko,</h2>
+<p>všechno nejlepší k svátku!</p>
+<p>Když Ti teď nemůžu dát kytku osobně, posílám Ti ji aspoň takhle. Snad Ti tyhle růže udělají radost a vykouzlí Ti úsměv na tváři.</p>
+<p>Už se těším, až se uvidíme :)</p>
+<b>♡</b>
+</dialog>
+`)
 const canvas=document.querySelector('canvas')
 const gl=canvas.getContext('webgl2',{alpha:true,antialias:true})
 if(!gl){
