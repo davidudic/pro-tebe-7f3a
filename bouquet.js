@@ -71,16 +71,19 @@ function run(){
  function flower(pale){
   const parts=[]
   for(let i=0;i<23;i++){
-   const t=i/22,theta=i*2.39996+.16*sin(i),spread=2.31-1.42*sqrt(t)
-   parts.push(patch(26,14,(u,v)=>{
+   const t=i/22,theta=i*2.39996,spread=2.08-1.11*sqrt(t)
+   parts.push(patch(30,16,(u,v)=>{
     const s=2*u-1,edge=s*s
-    const a=theta+s*spread*(.64+.36*v)+(.54-.26*t)*(1-v)
-    const curl=v**5, lip=.5+.5*cos(s*PI)
-    const radius=(.039+.76*t)*(.24+.86*sin(v*1.98))*(1-.38*edge+.20*s)+curl*(.03+.25*t)*(.16+.84*lip)
-    const y=-.54+v*(1.09-.12*t-.34*t*t-.39*edge+.032*sin(3*a+i))+
-     (.11*sin(PI*v)-.105*curl)*lip*t+.012*sin(6*a)*curl
+    // Each petal occupies a separate radial layer at every shared height.
+    const rank=(i+1+.29*s-.43*edge)/23
+    const top=.54-.15*t-.36*t*t-.32*edge+.031*sin(4*s+i)+.013*sin(9*s+2*i)
+    const y=-.52+v*(top+.52)
+    const a=theta+s*spread+.58*(.52-y)
+    const cup=smooth((y+.53)/(.87-.46*rank))
+    const fold=smooth((y-.37+.53*rank)/.21)
+    const radius=(.014+.78*rank)*(.19+.76*cup)+(.025+.14*rank)*fold
     const c=mix('#19000b',pale?'#dd0b3f':'#b20022',v**3*(.55+.35*t)*(1-.66*edge))
-    c.lerp(col(pale?'#ff6484':'#ff2745'),v**16*(.21+.32*t)*(.42+.58*lip))
+    c.lerp(col(pale?'#ff6484':'#ff2745'),v**16*(.21+.32*t)*(1-.58*edge))
     return [radius*sin(a),y,radius*cos(a),c]
    }))
   }
@@ -92,20 +95,44 @@ function run(){
    const a=tau*j/count+.27*radius,x=radius*sin(a),z=radius*cos(a),y=height+.075*cos(7*a)
    const pivot=group(bunch);pivot.position.set(x,y,z);pivot.rotation.y=a
    const head=group(pivot);head.rotation.x=tilt
+   const base=mesh(head,new T.SphereGeometry(.15,12,8),new T.MeshStandardMaterial({color:0x381122}))
+   base.position.y=-.48; base.scale.y=.8
    const bloom=mesh(head,models[(j+count)%3===1?1:0],velvet);bloom.rotation.y=a*3
-   buds.push({pivot,head,bloom,x,y,z,size,tilt,delay:.65+radius*.59+j*.076})
+   buds.push({pivot,head,base,bloom,x,y,z,size,tilt,delay:.65+radius*.59+j*.076})
    stems.push(patch(8,10,(u,v)=>{
     const r=(v-.22)/.78
-    return [x*r+.042*sin(tau*u),-2.69+(y+2.69)*v,z*r+.042*cos(tau*u),col('#264332')]
+    const neck=.52*smooth((v-.68)/.32)
+    return [x*r-neck*sin(a)*sin(tilt)+.03*sin(tau*u),-2.69+(y+2.69)*v-neck*cos(tilt),z*r-neck*cos(a)*sin(tilt)+.03*cos(tau*u),col('#264332')]
    }))
    if(count===10)for(let k=0;k<2;k++){
-    const angle=a+.30+k*.034
+    const angle=a+PI/10+(k-.5)*.045
     greens.push(patch(10,16,(u,v)=>{
-     const w=(2*u-1)*.20*sin(PI*v),r=1.53+v*(1.08-k*.12)
-     return [r*sin(angle)+w*cos(angle),.21+v*(.74+.46*k)+.08*sin(v*PI)-Math.abs(w)*.55,r*cos(angle)-w*sin(angle),mix('#083526','#48805e',v*.68+(u===.5?.38:0))]
+     const w=(2*u-1)*.107*sin(PI*v),r=1.48+v*(1.09-k*.054)
+     return [r*sin(angle)+w*cos(angle),.21+v*(.41+.19*k)+.08*sin(v*PI)-Math.abs(w)*.55,r*cos(angle)-w*sin(angle),mix('#083526','#48805e',v*.68+(u===.5?.38:0))]
     },.45,.9))
    }
   }
+ }
+ // Ease the outer petals into the available space between adjacent heads.
+ // Half-spaces are convex, so the separation holds throughout opening too.
+ for(const b of buds){
+  const inv=b.pivot.quaternion.clone().multiply(b.head.quaternion).multiply(b.bloom.quaternion).invert()
+  const planes=buds.filter(n=>n!==b).map(n=>{
+   const offset=n.pivot.position.clone().sub(b.pivot.position)
+   return offset.applyQuaternion(inv).multiplyScalar(2*b.size/offset.lengthSq())
+  }).filter(n=>n.length()>.88)
+  const g=b.bloom.geometry=b.bloom.geometry.clone(),pos=g.attributes.position
+  const point=new T.Vector3()
+  for(let i=0;i<pos.count;i++){
+   point.fromBufferAttribute(pos,i)
+   let limit=0
+   for(const normal of planes)limit=Math.max(limit,point.dot(normal))
+   if(limit>.82){
+    point.multiplyScalar((.82+.17*Math.tanh((limit-.82)/.17))/limit)
+    pos.setXYZ(i,point.x,point.y,point.z)
+   }
+  }
+  g.computeVertexNormals()
  }
  const stalk=mesh(bunch,stems),foliage=mesh(bunch,greens)
  const wrap=group(root);wrap.position.y=-1.85
@@ -114,8 +141,8 @@ function run(){
   const g=patch(40,74,(u,v)=>{
    const s=2*u-1,a=(i+.64*s)*tau/9+.39*(1-v)
    const fold=.065*sin(5*PI*u+i)+.029*cos(12*PI*u)
-   const r=.26+1.93*v+fold*(.4+v)+.15*s*v
-   const h=v*(2.62-.32*Math.abs(s)+.095*sin(4*PI*u+i))
+   const r=.26+1.85*v+fold*(.4+v)+.15*s*v
+   const h=v*(2.32-.24*Math.abs(s)+.095*sin(4*PI*u+i))
    const c=mix('#090710','#472134',.12+.36*v+fold*2)
    return [sin(a)*r,h,cos(a)*r,c.lerp(col('#ffcb84'),smooth((v-.98)*50))]
   },1.1,1.38)
@@ -140,7 +167,7 @@ function run(){
  for(let j=0;j<10;j++){
   const a=tau*(j+.5)/10+.27*1.87
   for(let i=0;i<7;i++){
-   const r=2.28+.09*sin(i*8+j),b=a+.044*cos(i*7+j),y=1.06+.16*sin(i*3+j)
+   const r=2.42+.04*sin(i*8+j),b=a+.016*cos(i*7+j),y=.98+.12*sin(i*3+j)
    spray.push(patch(7,5,(u,v)=>{
     const d=.044*sin(v*PI)
     return [r*sin(b)+d*sin(u*tau),y+.043*cos(v*PI),r*cos(b)+d*cos(u*tau),col('#ffd48a')]
@@ -215,9 +242,9 @@ function run(){
   foliage.scale.setScalar(Math.max(.001,smooth((t-1.1)/1.8)))
   for(const b of buds){
    const f=smooth((t-b.delay)/1.75)
-   b.pivot.position.set(b.x*p,b.y-.71*(1-f),b.z*p)
-   b.head.rotation.x=b.tilt+.045*sin(t*1.61+b.delay*7)
-   b.bloom.scale.setScalar(Math.max(.001,b.size*f))
+   b.pivot.position.set(b.x*p,b.y*p,b.z*p)
+   b.base.scale.set(p,.8*p,p); b.base.position.y=-.48*p
+   b.bloom.scale.setScalar(Math.max(.001,b.size*f*p))
   }
   sheets.forEach((s,i)=>{
    const k=smooth((t-2.6-i*.22)/2.4)
