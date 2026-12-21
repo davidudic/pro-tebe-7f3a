@@ -18,22 +18,38 @@ function run(){
  const clamp=t=>Math.max(0,Math.min(1,t))
  const smooth=t=>clamp(t)**2*(3-2*clamp(t))
  const group=(parent=scene)=>{const g=new T.Group();parent.add(g);return g}
- const root=group(),bunch=group(root)
- const key=new T.DirectionalLight(0xfff1ee,3.2)
+ const turntable=group(),root=group(turntable),bunch=group(root)
+ const key=new T.DirectionalLight(0xffe6d7,2.7)
  key.position.set(-4,7,5)
- const rim=new T.DirectionalLight(0xffbbdc,3.8)
+ const rim=new T.DirectionalLight(0xff9183,4)
  rim.position.set(3,3,-4)
- scene.add(key,rim,new T.HemisphereLight(0xfffaff,0xffbbdd,1.85))
- const atlas=document.createElement('canvas');atlas.width=atlas.height=512
- const ctx=atlas.getContext('2d')
- ctx.fillStyle='#999';ctx.fillRect(0,0,512,512)
- ctx.font='bold 22px monospace';ctx.fillStyle='white'
- for(let i=0;i<32;i++)for(let j=0;j<24;j++)ctx.fillText('01*+/#<3{}@x'[Math.floor(Math.random()*12)],16*i,21.333*j+18)
- const texture=new T.CanvasTexture(atlas)
- texture.wrapS=texture.wrapT=T.RepeatWrapping
- texture.colorSpace=T.SRGBColorSpace
- texture.anisotropy=4
- const material=new T.MeshStandardMaterial({map:texture,vertexColors:true,side:T.DoubleSide,roughness:.65})
+ scene.add(key,rim,new T.HemisphereLight(0xffeffa,0xffbbcd,1.1))
+ const material=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.52})
+ // Simulate velvet on the curved rims, with dark occlusion at the base.
+ const velvet=new T.ShaderMaterial({
+  side:T.DoubleSide,vertexColors:true,
+  vertexShader:`
+   varying vec3 N,P,C;
+   void main(){
+    vec4 p=modelViewMatrix*vec4(position,1.);
+    P=p.xyz; N=normalMatrix*normal; C=color;
+    gl_Position=projectionMatrix*p;
+   }`,
+  fragmentShader:`
+   varying vec3 N,P,C;
+   void main(){
+    vec3 n=normalize(N)*(gl_FrontFacing?1.:-1.);
+    vec3 eye=normalize(-P);
+    vec3 light=normalize(vec3(-.6,.8,.55));
+    float diffuse=max(0.,dot(n,light));
+    float rim=max(0.,dot(n,normalize(vec3(.8,.52,-.5))));
+    float fuzz=pow(1.-clamp(dot(n,eye),0.,1.),3.);
+    vec3 rgb=C*(.52+.87*diffuse+.64*rim);
+    rgb+=vec3(.55,.085,.081)*sqrt(C.r)*fuzz*(.32+diffuse+rim);
+    gl_FragColor=vec4(rgb,1.);
+    #include <colorspace_fragment>
+   }`
+ })
  const col=s=>new T.Color(s)
  const mix=(a,b,t)=>col(a).lerp(col(b),clamp(t))
  function patch(nx,ny,fn,us=1,vs=1){
@@ -54,37 +70,39 @@ function run(){
  }
  function flower(pale){
   const parts=[]
-  for(let i=0;i<26;i++){
-   const t=i/25,theta=i*2.39996,spread=2.3-1.42*t
-   parts.push(patch(18,10,(u,v)=>{
-    const s=2*u-1,a=theta+s*spread*(.54+.46*v)+.45*(1-v)
-    const curl=v**5,edge=s*s
-    const radius=(.065+.73*t)*(.32+.68*sin(v*1.63))*(1-.37*edge+.16*s)+curl*(.06+.21*t)*(1-.55*edge)
-    const y=-.52+v*(1.12-.32*t-.26*edge+.043*sin(5*a+i))-.15*curl*t+.013*sin(a*7)*curl
-    const c=mix('#49001d',pale?'#ff386c':'#ef002f',v**2*.96+t*.22)
-    c.lerp(col(pale?'#fff3eb':'#ff679b'),v**10*(.69+.28*t))
+  for(let i=0;i<23;i++){
+   const t=i/22,theta=i*2.39996+.16*sin(i),spread=2.31-1.42*sqrt(t)
+   parts.push(patch(26,14,(u,v)=>{
+    const s=2*u-1,edge=s*s
+    const a=theta+s*spread*(.64+.36*v)+(.54-.26*t)*(1-v)
+    const curl=v**5, lip=.5+.5*cos(s*PI)
+    const radius=(.039+.76*t)*(.24+.86*sin(v*1.98))*(1-.38*edge+.20*s)+curl*(.03+.25*t)*(.16+.84*lip)
+    const y=-.54+v*(1.09-.12*t-.34*t*t-.39*edge+.032*sin(3*a+i))+
+     (.11*sin(PI*v)-.105*curl)*lip*t+.012*sin(6*a)*curl
+    const c=mix('#19000b',pale?'#dd0b3f':'#b20022',v**3*(.55+.35*t)*(1-.66*edge))
+    c.lerp(col(pale?'#ff6484':'#ff2745'),v**16*(.21+.32*t)*(.42+.58*lip))
     return [radius*sin(a),y,radius*cos(a),c]
-   },.38+.58*t,.58))
+   }))
   }
   return mergeGeometries(parts)
  }
  const models=[flower(false),flower(true)],buds=[],stems=[],greens=[]
- for(const [count,radius,height,tilt,size] of [[1,0,2.39,.12,.88],[6,1.06,2,.77,.81],[10,1.87,1.2,1.18,.78]]){
+ for(const [count,radius,height,tilt,size] of [[1,0,2.39,.12,.88],[6,1.06,2,.74,.85],[10,1.87,1.2,1.10,.84]]){
   for(let j=0;j<count;j++){
    const a=tau*j/count+.27*radius,x=radius*sin(a),z=radius*cos(a),y=height+.075*cos(7*a)
    const pivot=group(bunch);pivot.position.set(x,y,z);pivot.rotation.y=a
    const head=group(pivot);head.rotation.x=tilt
-   const bloom=mesh(head,models[(j+count)%3===1?1:0]);bloom.rotation.y=a*3
+   const bloom=mesh(head,models[(j+count)%3===1?1:0],velvet);bloom.rotation.y=a*3
    buds.push({pivot,head,bloom,x,y,z,size,tilt,delay:.65+radius*.59+j*.076})
    stems.push(patch(8,10,(u,v)=>{
     const r=(v-.22)/.78
-    return [x*r+.042*sin(tau*u),-2.69+(y+2.69)*v,z*r+.042*cos(tau*u),col('#538650')]
+    return [x*r+.042*sin(tau*u),-2.69+(y+2.69)*v,z*r+.042*cos(tau*u),col('#264332')]
    }))
    if(count===10)for(let k=0;k<2;k++){
-    const angle=a+.3+k*.11
+    const angle=a+.30+k*.034
     greens.push(patch(10,16,(u,v)=>{
-     const w=(2*u-1)*.34*sin(PI*v),r=1.28+v*(1.23-k*.25)
-     return [r*sin(angle)+w*cos(angle),.19+v*(.87+.65*k)+.21*sin(v*PI)-Math.abs(w)*.55,r*cos(angle)-w*sin(angle),mix('#083526','#79b477',v*.68+(u===.5?.38:0))]
+     const w=(2*u-1)*.20*sin(PI*v),r=1.53+v*(1.08-k*.12)
+     return [r*sin(angle)+w*cos(angle),.21+v*(.74+.46*k)+.08*sin(v*PI)-Math.abs(w)*.55,r*cos(angle)-w*sin(angle),mix('#083526','#48805e',v*.68+(u===.5?.38:0))]
     },.45,.9))
    }
   }
@@ -93,41 +111,41 @@ function run(){
  const wrap=group(root);wrap.position.y=-1.85
  const sheets=[]
  for(let i=0;i<9;i++){
-  const g=patch(36,36,(u,v)=>{
+  const g=patch(40,74,(u,v)=>{
    const s=2*u-1,a=(i+.64*s)*tau/9+.39*(1-v)
    const fold=.065*sin(5*PI*u+i)+.029*cos(12*PI*u)
    const r=.26+1.93*v+fold*(.4+v)+.15*s*v
-   const h=v*(2.83-.36*Math.abs(s)+.095*sin(4*PI*u+i))
-   const c=mix('#a53255','#ff96af',.22+.56*v+fold*2)
-   return [sin(a)*r,h,cos(a)*r,c.lerp(col('#ffede0'),smooth((v-.97)*33))]
+   const h=v*(2.62-.32*Math.abs(s)+.095*sin(4*PI*u+i))
+   const c=mix('#090710','#472134',.12+.36*v+fold*2)
+   return [sin(a)*r,h,cos(a)*r,c.lerp(col('#ffcb84'),smooth((v-.98)*50))]
   },1.1,1.38)
   sheets.push(mesh(wrap,g))
  }
  const tail=mesh(wrap,patch(140,12,(u,v)=>{
   const a=u*tau,r=.26+v*(.41+.082*cos(a*14))
-  return [r*sin(a),-v*(.91+.095*cos(9*a)),r*cos(a),mix('#a52d58','#ffafc5',v)]
+  return [r*sin(a),-v*(.91+.095*cos(9*a)),r*cos(a),mix('#0c0710','#3d1a2b',v)]
  },2,.7))
  const ribbon=group(wrap)
- mesh(ribbon,new T.TorusGeometry(.31,.098,12,60),new T.MeshStandardMaterial({color:0xffc7ba,metalness:.25})).rotation.x=PI/2
+ mesh(ribbon,new T.TorusGeometry(.31,.098,12,60),new T.MeshStandardMaterial({color:0xcb883c,metalness:.25})).rotation.x=PI/2
  for(const sign of [-1,1]){
   mesh(ribbon,patch(40,8,(u,v)=>{
    const a=tau*u,w=v-.5
-   return [sign*(.49-(.49+.18*w)*cos(a)),.29*sin(a)+.11*(1-cos(a))+w*.19*sin(a),.6+.16*cos(a)+w*.11,mix('#eb1244','#ffe5dd',v)]
+   return [sign*(.49-(.49+.18*w)*cos(a)),.29*sin(a)+.11*(1-cos(a))+w*.19*sin(a),.6+.16*cos(a)+w*.11,mix('#700017','#fb2149',sin(PI*v))]
   },1,.15))
-  mesh(ribbon,patch(9,28,(u,v)=>[sign*(.58*v+.13*sin(v*7)+.26*(u-.5)),-v*(.88+.12*u),.72+.08*sin(9*v)+v*.26,mix('#cd144a','#ffb4c0',u)],.15,.66))
+  mesh(ribbon,patch(9,28,(u,v)=>[sign*(.58*v+.13*sin(v*7)+.26*(u-.5)),-v*(.88+.12*u),.72+.08*sin(9*v)+v*.26,mix('#650011','#d80b2d',sin(PI*u))],.15,.66))
  }
- const knot=mesh(ribbon,new T.SphereGeometry(.158,16,12),new T.MeshStandardMaterial({color:0xff9cae}))
+ const knot=mesh(ribbon,new T.SphereGeometry(.158,16,12),new T.MeshStandardMaterial({color:0xf3b568}))
  knot.position.set(0,0,.73)
  const spray=[]
  for(let j=0;j<10;j++){
   const a=tau*(j+.5)/10+.27*1.87
   for(let i=0;i<7;i++){
-   const r=2.24+.19*sin(i*8+j),b=a+.076*cos(i*7+j),y=1.09+.22*sin(i*3+j)
+   const r=2.28+.09*sin(i*8+j),b=a+.044*cos(i*7+j),y=1.06+.16*sin(i*3+j)
    spray.push(patch(7,5,(u,v)=>{
     const d=.044*sin(v*PI)
-    return [r*sin(b)+d*sin(u*tau),y+.043*cos(v*PI),r*cos(b)+d*cos(u*tau),col('#fff6de')]
+    return [r*sin(b)+d*sin(u*tau),y+.043*cos(v*PI),r*cos(b)+d*cos(u*tau),col('#ffd48a')]
    },.04,.04))
-   spray.push(patch(4,2,(u,v)=>[(r-.19+.19*v)*sin(b)+.009*sin(tau*u),.47+v*(y-.47),(r-.19+.19*v)*cos(b)+.009*cos(tau*u),col('#97a657')]))
+   spray.push(patch(4,2,(u,v)=>[(r-.56+.56*v)*sin(b)+.009*sin(tau*u),.24+v*(y-.24),(r-.56+.56*v)*cos(b)+.009*cos(tau*u),col('#5b3325')]))
   }
  }
  mesh(foliage,spray)
@@ -138,38 +156,59 @@ function run(){
   const wing=group(butterfly);wings.push({wing,sign})
   for(const k of [1,-1])mesh(wing,patch(30,12,(u,v)=>{
    const a=u*PI/2,r=v*(.25+.46*sin(PI*u)**.52)*(k>0?1:.72)
-   const c=mix('#9fffff','#0084ff',v)
-   c.lerp(col('#071a58'),smooth((v-.78)*6))
-   if(v>.89&&sin(40*u)>.55)c.set('#e5faff')
+   const c=mix('#ffd79a','#bd0537',v)
+   c.lerp(col('#170e1b'),smooth((v-.78)*6))
+   if(v>.89&&sin(40*u)>.55)c.set('#ffdc99')
    return [sign*r*cos(a),k*r*sin(a),.045*sin(u*PI),c]
   },.3,.32))
  }
  const points=new T.BufferGeometry(),dots=[]
  for(let i=0;i<130;i++)dots.push(Math.random()*10-5,Math.random()*9-4.5,Math.random()*6-4)
  points.setAttribute('position',new T.Float32BufferAttribute(dots,3))
- const stars=new T.Points(points,new T.PointsMaterial({color:0xffdcbe,size:.021,transparent:true,opacity:.76}))
+ const stars=new T.Points(points,new T.PointsMaterial({color:0xffdcbe,size:.028,transparent:true,opacity:.76}))
  scene.add(stars)
  let distance
  function resize(){
   const w=canvas.clientWidth,h=canvas.clientHeight
   renderer.setPixelRatio(Math.min(2,devicePixelRatio))
   renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()
-  distance=Math.max(13.45,11.1/camera.aspect)
+  distance=Math.max(14.1,11.65/camera.aspect)
  }
  new ResizeObserver(resize).observe(canvas);resize()
  const quiet=matchMedia('(prefers-reduced-motion: reduce)').matches
- let yaw=0,target=0,drag=null,flight=-20,time=0
- canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=[e.clientX,target]}
- canvas.onpointermove=e=>{if(drag)target=drag[1]+(e.clientX-drag[0])*.014}
- canvas.onpointerup=e=>{if(drag&&Math.abs(e.clientX-drag[0])<6)flight=time;drag=null}
- canvas.onpointercancel=()=>drag=null
+ const target=new T.Quaternion(),delta=new T.Quaternion(),axis=new T.Vector3()
+ let sway=1,drag=null,flight=-20,time=0,manual=false
+ canvas.onpointerdown=e=>{
+  if(drag)return
+  canvas.setPointerCapture(e.pointerId)
+  drag={x:e.clientX,y:e.clientY,id:e.pointerId,length:0}
+ }
+ canvas.onpointermove=e=>{
+  if(drag?.id!==e.pointerId)return
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y,len=Math.hypot(dx,dy)
+  if(!len)return
+  drag.length+=len
+  drag.x=e.clientX;drag.y=e.clientY
+  // Rotate about the screen axis perpendicular to the swipe, even after a flip.
+  axis.set(dy,dx,0).normalize().applyQuaternion(camera.quaternion)
+  delta.setFromAxisAngle(axis,len*4.8/Math.min(canvas.clientWidth,canvas.clientHeight))
+  target.premultiply(delta).normalize()
+  manual=true
+ }
+ canvas.onpointerup=e=>{
+  if(e.pointerId!==drag?.id)return
+  if(drag.length<6)flight=time
+  drag=null
+ }
+ canvas.onlostpointercapture=canvas.onpointercancel=()=>drag=null
  renderer.compile(scene,camera)
  const start=performance.now()
  function animate(now){
   const t=time=quiet?8:(now-start)/1000
-  yaw+=(target-yaw)*.12
+  turntable.quaternion.slerp(target,drag ? .58 : .22)
   const p=smooth(t/1.7)
-  root.rotation.y=yaw+.55*sin(t*.58)-1.9*(1-smooth(t/5))
+  sway+=((manual ? .14 : 1)-sway)*.045
+  root.rotation.y=.34*sway*sin(t*.58)-1.9*(1-smooth(t/5))
   root.rotation.z=.048*sin(.83*t)
   root.position.y=-.85*(1-p)+.058*sin(t*1.42)
   stalk.scale.setScalar(Math.max(.001,p))
@@ -192,8 +231,8 @@ function run(){
   butterfly.rotation.set(-.45+.12*cos(t),.27,-.55+.24*cos(1.7*t))
   wings.forEach(({wing,sign})=>wing.rotation.y=sign*(.56+.59*sin(10*t)))
   stars.rotation.y=t*.045
-  const angle=.36+.126*sin(.58*t)+.23*(1-smooth(t/6))
-  const d=distance*(.84+.16*smooth(t/6))
+  const angle=.36+.126*sway*sin(.58*t)+.23*(1-smooth(t/6))
+  const d=distance*(.89+.11*smooth(t/6))
   camera.position.set(0,d*sin(angle),d*cos(angle));camera.lookAt(0,.15,0)
   renderer.render(scene,camera)
   requestAnimationFrame(animate)
