@@ -125,7 +125,7 @@ function frame(now){
   fill(c,'M0 -2 Q.1 0 1.4 0 Q0 .1 0 2 Q-.1 0 -1.4 0 Q0 -.1 0 -2','#ffe8d6');c.restore()
  }
  const f=reduced?0:Math.min(1,(t-flight)/3), enter=ease((t-1.05)/1.8)
- c.globalAlpha=enter;c.save();c.translate(99+203*(1-enter)+200*Math.sin(f*Math.PI)**2+5*Math.sin(t*1.6),59-106*(1-enter)+7*Math.cos(t*2.1)-37*Math.sin(f*tau))
+ c.globalAlpha=enter;c.save();c.translate(99+203*(1-enter)+200*Math.sin(f*Math.PI)**2+5*Math.sin(t*1.6),65-106*(1-enter)+6*Math.cos(t*2.1)-12*Math.sin(f*tau))
  c.rotate(-.53+.15*Math.sin(t*2))
  for(const side of [1,-1]){
   c.save();c.scale(side*(.81+.24*Math.cos(t*8)),.88);c.drawImage(blue,0,-34,50,65);c.restore()
