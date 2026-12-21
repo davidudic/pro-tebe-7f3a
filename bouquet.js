@@ -232,7 +232,7 @@ function run(){
   wings.forEach(({wing,sign})=>wing.rotation.y=sign*(.56+.59*sin(10*t)))
   stars.rotation.y=t*.045
   const angle=.36+.126*sway*sin(.58*t)+.23*(1-smooth(t/6))
-  const d=distance*(.89+.11*smooth(t/6))
+  const d=distance*(.89+.11*smooth(t/6)+.14*(1-sway))
   camera.position.set(0,d*sin(angle),d*cos(angle));camera.lookAt(0,.15,0)
   renderer.render(scene,camera)
   requestAnimationFrame(animate)
